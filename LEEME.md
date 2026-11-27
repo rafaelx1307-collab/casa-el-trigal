@@ -99,10 +99,19 @@ Controles: **rueda** o **◄ ►** recorre (se ve en vivo), **▲ ▼** o Shift+
 - `main.js` – visor (carga, caminar, choques, puertas, luces, sol, materiales, vistas)
 - `demo.js` – casa de ejemplo hecha en código (sirve de referencia de nombres)
 
-## Publicar en internet
+## Publicar en internet (GitHub Pages)
 
-Es una página estática: sube la carpeta completa a Netlify (arrastrar la carpeta en app.netlify.com/drop),
-GitHub Pages o Vercel. El modelo lo sube cada visitante desde su equipo; no se envía a ningún servidor.
+Link público: **https://rafaelx1307-collab.github.io/casa-el-trigal/** (abre la Casa El Trigal; `?modelo=demo` abre la casa de ejemplo).
+Repositorio: https://github.com/rafaelx1307-collab/casa-el-trigal (público; no se suben `herramientas/` ni los .bat).
+
+Para publicar cambios (desde esta carpeta):
+```
+git add -A
+git commit -m "Cambios del visor"
+git push
+```
+GitHub Pages se actualiza solo en ~1 minuto. Un modelo nuevo de ~50 MB tarda en subir (con la conexión actual, más de 10 min).
+Ojo: es público, cualquiera con el link puede ver y descargar el modelo.
 
 ## Pendiente / ideas
 
