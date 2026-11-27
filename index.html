@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visor de casa 3D</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js",
+      "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.36.4/build/index.js",
+      "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.9.4/dist/N8AO.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="viewer"></div>
+  <div id="crosshair" hidden></div>
+  <div id="aim-hint" hidden></div>
+  <div id="drop-overlay" hidden>Suelta tu modelo aquí<br><small>.glb · .gltf · .obj · .fbx</small></div>
+  <div id="loading" hidden><div class="spinner"></div><span id="loading-text">Cargando…</span></div>
+  <div id="toast" hidden></div>
+
+  <header id="topbar">
+    <div class="dock">
+      <button id="btn-orbit" class="active" title="Mirar desde afuera">Orbitar</button>
+      <button id="btn-walk" title="Caminar desde donde estás">Caminar</button>
+      <span class="sep"></span>
+      <button id="btn-edit" title="Clic derecho sobre un objeto o lámpara">Editar</button>
+      <button id="btn-shot" title="Descargar imagen PNG">Captura</button>
+      <button id="btn-panel" title="Mostrar u ocultar panel">Panel</button>
+    </div>
+    <div id="hints"></div>
+  </header>
+
+  <div id="touch-walk" hidden>
+    <div id="joy"><div id="joy-knob"></div></div>
+    <div class="tw-btns">
+      <button id="btn-use">Usar</button>
+      <button id="btn-jump">Saltar</button>
+      <button id="btn-run">Correr</button>
+    </div>
+  </div>
+
+  <aside id="panel" class="hidden">
+    <details open>
+      <summary>Modelo</summary>
+      <div class="sec">
+        <div class="row">
+          <label class="btn-file">Subir modelo<input type="file" id="file" accept=".glb,.gltf,.obj,.fbx" hidden></label>
+          <button id="btn-demo">Casa de ejemplo</button>
+        </div>
+        <div class="row"><label>Unidades</label>
+          <select id="units">
+            <option value="auto">Auto</option>
+            <option value="m">Metros</option>
+            <option value="cm">Centímetros</option>
+            <option value="mm">Milímetros</option>
+          </select>
+        </div>
+        <div class="row"><label>Eje vertical</label>
+          <label class="chk"><input type="checkbox" id="zup"> Z arriba (girar modelo)</label>
+        </div>
+        <div class="row"><label>Terreno</label>
+          <label class="chk"><input type="checkbox" id="ground" checked> Mostrar</label>
+        </div>
+        <p class="info" id="model-info"></p>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Sol</summary>
+      <div class="sec">
+        <div class="row"><label>Hora solar</label><input type="range" id="hour" min="0" max="24" step="0.05"><span class="val" id="hour-val"></span></div>
+        <div class="row"><label>Fecha</label><input type="date" id="date"></div>
+        <div class="row"><label>Latitud</label><input type="number" id="lat" step="0.01" min="-90" max="90"></div>
+        <div class="row"><label>Norte</label><input type="range" id="north" min="0" max="360" step="1" value="0"><span class="val" id="north-val">0°</span></div>
+        <div class="row">
+          <button id="btn-play">▶ Animar día</button>
+          <button id="btn-now">Ahora</button>
+        </div>
+        <p class="info" id="sun-info"></p>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Luces <span class="count" id="lights-count"></span></summary>
+      <div class="sec">
+        <div class="row">
+          <button id="btn-lights-on">Encender todas</button>
+          <button id="btn-lights-off">Apagar todas</button>
+        </div>
+        <div class="row"><label>Intensidad</label><input type="range" id="light-mult" min="0" max="4" step="0.05" value="1"><span class="val" id="light-mult-val">1.00</span></div>
+        <div class="row"><label>Temperatura</label><input type="range" id="light-temp" min="2200" max="6500" step="100" value="3000"><span class="val" id="light-temp-val">3000 K</span></div>
+        <div class="list" id="lights-list"></div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Puertas <span class="count" id="doors-count"></span></summary>
+      <div class="sec">
+        <div class="row">
+          <button id="btn-doors-open">Abrir todas</button>
+          <button id="btn-doors-close">Cerrar todas</button>
+        </div>
+        <div class="list" id="doors-list"></div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Materiales <span class="count" id="mats-count"></span></summary>
+      <div class="sec">
+        <p class="info">Clic en un objeto (modo Orbitar) para ir a su material.</p>
+        <div class="list tall" id="mats-list"></div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Vistas guardadas</summary>
+      <div class="sec">
+        <div class="row">
+          <input type="text" id="view-name" placeholder="Nombre de la vista">
+          <button id="btn-save-view">Guardar</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="view-sun" checked> Guardar también la hora del sol</label>
+        <div class="list" id="views-list"></div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Ajustes</summary>
+      <div class="sec">
+        <div class="row"><label>Exposición</label><input type="range" id="exposure" min="0.2" max="2.5" step="0.01" value="1.1"><span class="val" id="exposure-val">1.10</span></div>
+        <div class="row"><label>Luz del cielo</label><input type="range" id="env" min="0" max="2" step="0.01" value="0.7"><span class="val" id="env-val">0.70</span></div>
+        <div class="row"><label>Campo visual</label><input type="range" id="fov" min="35" max="95" step="1" value="70"><span class="val" id="fov-val">70°</span></div>
+        <div class="row"><label>Corte</label>
+          <label class="chk"><input type="checkbox" id="corte"> Cortar a</label>
+          <input type="range" id="corte-h" min="0.5" max="6" step="0.1" value="2.3"><span class="val" id="corte-val">2.3 m</span>
+        </div>
+        <div class="row"><label>Oclusión</label>
+          <label class="chk"><input type="checkbox" id="ao" checked> Sombras de contacto (AO)</label>
+        </div>
+        <div class="row"><label>Fuerza AO</label><input type="range" id="ao-int" min="0" max="6" step="0.1" value="2.5"><span class="val" id="ao-int-val">2.5</span></div>
+        <div class="row"><label>Resolución</label>
+          <select id="res">
+            <option value="1" selected>100%</option>
+            <option value="0.75">75%</option>
+            <option value="0.5">50%</option>
+          </select>
+        </div>
+        <div class="row"><label>Sombras</label>
+          <select id="shadow-q">
+            <option value="1024">Baja</option>
+            <option value="2048">Media</option>
+            <option value="4096" selected>Alta</option>
+          </select>
+        </div>
+      </div>
+    </details>
+  </aside>
+
+
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

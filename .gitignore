@@ -1,0 +1,4 @@
+# Solo se publica el visor y el modelo
+herramientas/
+*.bat
+*.log
