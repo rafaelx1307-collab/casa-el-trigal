@@ -110,7 +110,17 @@ git add -A
 git commit -m "Cambios del visor"
 git push
 ```
-GitHub Pages se actualiza solo en ~1 minuto. Un modelo nuevo de ~50 MB tarda en subir (con la conexión actual, más de 10 min).
+GitHub Pages se actualiza solo en ~1 minuto.
+
+**Versión liviana** (la que abre por defecto): `modelos/Casa_el_Trigal_liviano.glb`, 19 MB, texturas 512 px WebP y la mitad de triángulos (la completa de 49 MB cerraba la página en celulares y gráficas integradas por falta de memoria). La completa se abre con `?calidad=alta` o el botón del panel. Se regenera desde la completa con:
+```
+cd herramientas\gltf
+npx gltf-transform resize ..\..\modelos\Casa_el_Trigal.glb a.glb --width 512 --height 512
+npx gltf-transform weld a.glb b.glb
+npx gltf-transform simplify b.glb c.glb --ratio 0.5 --error 0.0005
+npx gltf-transform webp c.glb d.glb --quality 80
+npx gltf-transform draco d.glb ..\..\modelos\Casa_el_Trigal_liviano.glb --quantize-texcoord 18
+``` Un modelo nuevo de ~50 MB tarda en subir (con la conexión actual, más de 10 min).
 Ojo: es público, cualquiera con el link puede ver y descargar el modelo.
 
 ## Pendiente / ideas

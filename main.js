@@ -764,7 +764,7 @@ function updateFlight(dt) {
   }
 }
 
-const viewsKey = () => `visor-casa:vistas:${state.modelName}`;
+const viewsKey = () => `visor-casa:vistas:${state.modelName.replace('_liviano', '')}`;
 const getViews = () => { try { return JSON.parse(localStorage.getItem(viewsKey()) || '[]'); } catch { return []; } };
 const setViews = (v) => localStorage.setItem(viewsKey(), JSON.stringify(v));
 
@@ -1506,7 +1506,16 @@ if (TOUCH && !localStorage.getItem('visor:res')) { $('ao').checked = false; setR
 updateHints();
 
 // ?modelo=modelos/archivo.glb abre ese modelo directo (para compartir un link con un cliente)
-const MODELO_POR_DEFECTO = 'modelos/Casa_el_Trigal.glb';
+// Liviana (19 MB, texturas 512) por defecto: la completa (49 MB) se cae en celulares y gráficas integradas
+const ALTA = new URLSearchParams(location.search).get('calidad') === 'alta';
+const MODELO_POR_DEFECTO = ALTA ? 'modelos/Casa_el_Trigal.glb' : 'modelos/Casa_el_Trigal_liviano.glb';
+$('btn-calidad').textContent = ALTA ? 'Usar versión liviana (19 MB)' : 'Calidad alta (49 MB)';
+$('btn-calidad').onclick = () => {
+  const u = new URL(location.href);
+  if (ALTA) u.searchParams.delete('calidad'); else u.searchParams.set('calidad', 'alta');
+  u.searchParams.delete('modelo');
+  location.href = u.toString();
+};
 const paramModelo = new URLSearchParams(location.search).get('modelo');
 const urlModelo = paramModelo === 'demo' ? null : (paramModelo || MODELO_POR_DEFECTO);
 if (urlModelo) {
